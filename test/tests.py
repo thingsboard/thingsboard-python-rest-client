@@ -1260,6 +1260,11 @@ class NotificationControllerTests(TBClientTests):
     def test_get_unread_notifications_count(self):
         self.assertIsInstance(self.client.get_unread_notifications_count(), int)
 
+    def test_send_ai_credits_limit_increase_request_with_unsupported_limit_type(self):
+        with self.assertRaises(ApiException) as error:
+            self.client.send_ai_credits_limit_increase_request('BAD')
+        self.assertEqual(error.exception.status, 400)
+
 
 class NotificationTemplateControllerTests(TBClientTests):
     template = None
@@ -2222,6 +2227,9 @@ class AiChatControllerTests(TBClientTests):
     def test_list_chats(self):
         self.assertIn(type(call_ai(self, self.client.list_chats)), (dict, list, type(None)))
 
+    def test_list_chat_statuses(self):
+        self.assertIn(type(call_ai(self, self.client.list_chat_statuses)), (list, type(None)))
+
     def test_create_chat(self):
         chat_id = call_ai(self, self.client.create_chat, {'title': 'Test chat'})
         if chat_id:  # the answer is the id of the new chat
@@ -2251,6 +2259,17 @@ class AiChatControllerTests(TBClientTests):
                 events = list(self.client.send_chat_message({'message': ''}, chat_id))
                 self.assertEqual([event for event, _ in events], ['error'])
                 self.assertIn('message', events[0][1])
+            finally:
+                self.assertIsNone(self.client.delete_chat(chat_id))
+
+    def test_stop_chat(self):
+        chat_id = call_ai(self, self.client.create_chat, {'title': 'Test chat'})
+        if chat_id:
+            try:
+                self.assertIsNone(self.client.stop_chat(chat_id))
+                with self.assertRaises(ApiException) as error:
+                    self.client.stop_chat(str(uuid4()))
+                self.assertEqual(error.exception.status, 404)
             finally:
                 self.assertIsNone(self.client.delete_chat(chat_id))
 
@@ -2364,6 +2383,13 @@ class AiSolutionControllerTests(TBClientTests):
                 self.assertIsInstance(self.client.get_solution(solution['id']), dict)
                 self.assertIsInstance(self.client.get_solutions(), list)
                 self.assertIsNone(self.client.clear_step(solution['id'], 'INITIAL_CONFIGURATION'))
+                self.assertFalse(self.client.get_install_progress(solution['id'])['running'])
+                self.assertFalse(self.client.stop_solution(solution['id']))
+                self.assertIsNone(self.client.update_solution({'title': 'Test solution', 'pinned': True},
+                                                              solution['id']))
+                listed = next(s for s in self.client.get_solutions() if s['id'] == solution['id'])
+                self.assertEqual(listed['solutionTitle'], 'Test solution')
+                self.assertTrue(listed['pinned'])
             finally:
                 self.assertIsNone(self.client.delete_solution(solution['id']))
             return
@@ -2379,6 +2405,9 @@ class AiSolutionControllerTests(TBClientTests):
         call_ai(self, self.client.clear_step, solution_id, 'INITIAL_CONFIGURATION')
         call_ai(self, self.client.install_solution, solution_id)
         call_ai(self, self.client.uninstall_solution, solution_id)
+        call_ai(self, self.client.get_install_progress, solution_id)
+        call_ai(self, self.client.stop_solution, solution_id)
+        call_ai(self, self.client.update_solution, {'pinned': True}, solution_id)
         call_ai(self, self.client.delete_solution, solution_id)
 
 
