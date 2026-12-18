@@ -4384,6 +4384,9 @@ class RestClient(Thread):
     def get_chat_messages(self, chat_id: str) -> JsonNode:
         return self.ai_chat_controller.get_chat_messages(chat_id=chat_id)
 
+    def list_chat_statuses(self) -> JsonNode:
+        return self.ai_chat_controller.list_chat_statuses()
+
     def list_chats(self) -> JsonNode:
         return self.ai_chat_controller.list_chats()
 
@@ -4397,6 +4400,9 @@ class RestClient(Thread):
         return ServerSentEventStream(self.ai_chat_controller.send_chat_message(
             body=body, x_authorization=self.configuration.get_api_key_with_prefix('X-Authorization'),
             chat_id=chat_id, accept_language=accept_language, _preload_content=False))
+
+    def stop_chat(self, chat_id: str) -> None:
+        return self.ai_chat_controller.stop_chat(chat_id=chat_id)
 
     def update_chat(self, body: Any, chat_id: str) -> None:
         return self.ai_chat_controller.update_chat(body=body, chat_id=chat_id)
@@ -4434,6 +4440,9 @@ class RestClient(Thread):
     def delete_solution(self, solution_id: str) -> None:
         return self.ai_solution_controller.delete_solution(solution_id=solution_id)
 
+    def get_install_progress(self, solution_id: str) -> JsonNode:
+        return self.ai_solution_controller.get_install_progress(solution_id=solution_id)
+
     def get_solution(self, solution_id: str) -> JsonNode:
         return self.ai_solution_controller.get_solution(solution_id=solution_id)
 
@@ -4450,12 +4459,18 @@ class RestClient(Thread):
     def start_new(self) -> JsonNode:
         return self.ai_solution_controller.start_new()
 
+    def stop_solution(self, solution_id: str) -> JsonNode:
+        return self.ai_solution_controller.stop_solution(solution_id=solution_id)
+
     def uninstall_solution(self, solution_id: str) -> JsonNode:
         return self.ai_solution_controller.uninstall_solution(
             solution_id=solution_id, x_authorization=self.configuration.get_api_key_with_prefix('X-Authorization'))
 
     def update_data(self, body: Any, solution_id: str, data_key: str) -> JsonNode:
         return self.ai_solution_controller.update_data(body=body, solution_id=solution_id, data_key=data_key)
+
+    def update_solution(self, body: Any, solution_id: str) -> None:
+        return self.ai_solution_controller.update_solution(body=body, solution_id=solution_id)
 
     # AI Tool Controller
     def resolve_tool_approval(self, body: Any) -> JsonNode:
@@ -4624,6 +4639,9 @@ class RestClient(Thread):
     # Notification Controller
     def send_addon_access_request(self, addon_type: str) -> None:
         return self.notification_controller.send_addon_access_request(addon_type=addon_type)
+
+    def send_ai_credits_limit_increase_request(self, limit_type: Optional[str] = None) -> None:
+        return self.notification_controller.send_ai_credits_limit_increase_request(limit_type=limit_type)
 
     def send_plan_upgrade_request(self, plan_name: str) -> None:
         return self.notification_controller.send_plan_upgrade_request(plan_name=plan_name)
